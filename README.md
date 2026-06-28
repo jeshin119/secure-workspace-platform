@@ -50,11 +50,45 @@
 * **다차원 권한 모델링:** 기존 채널 단위 통제를 넘어 직급별 세부 설정, 파견직 만료일 관리, 채널별 독립적 관리자 지정을 처리할 수 있는 관계형 데이터베이스 구조를 설계함.
 * **시간 및 파일 권한 테이블 구조화:** 시간 기반 접근 제한 정보와 파일마다 개별 권한을 설정할 수 있는 매핑 테이블을 ERDCloud를 통해 스키마로 구축함.
 
+<p align="center">
+  <img src="./images/erd.png" alt="Secure Collaboration Service ERD" width="95%">
+  <br>
+  <sub>10개 테이블로 구성한 ERD — 사용자·직급·워크스페이스·채널·파일·메시지 권한 관계를 다차원으로 모델링</sub>
+</p>
+
+<p align="center">
+  <img src="./images/workspace-permission.png" alt="워크스페이스 권한 모델" width="85%">
+  <br>
+  <sub>roles·workspace_members 스키마 — 직급(level)과 파견직(is_contractor·만료일) 조건으로 접근을 차등 제어</sub>
+</p>
+
 ### 3-2. FastAPI 기반 보안 협업 기능 및 NoSQL 채팅 구현
 * **정밀한 역할 기반 접근제어 적용:** 일반적인 접근 통제 외에도 '공개/비공개+승인제', '관리자 승인 필수' 등 업무 프로세스를 반영한 세부 접근 제어 기능을 백엔드 로직으로 구현함.
 * **내부자 위협 방지 및 감사 로그 구현:** 권한 오남용과 내부 정보 유출을 탐지하고 추적할 수 있도록, 사용자의 모든 중요 행위(파일 접근, 권한 변경 등)를 기록하는 감사 로그 생성 시스템을 구축함.
 * **DynamoDB 구조 설계:** 실시간 채팅의 속도와 유연성을 확보하기 위해 NoSQL을 채택함. 채널 아이디(`channel_id`)를 파티션 키로, 타임스탬프(`timestamp`)를 정렬 키로 구성하여 채널별 채팅 기록 분리 및 고속 조회를 실현함.
 * **S3 및 boto3 비공개 연동:** 파이썬 `boto3` 라이브러리를 사용하여 백엔드와 AWS S3 스토리지 간 연동을 구현함. S3 객체는 비공개(Private)로 저장하고, 백엔드 로직을 통해 접근 권한 검증이 완료된 사용자에게만 단기 만료 Pre-signed URL을 발급하여 파일을 다운로드하도록 구현함.
+
+<p align="center">
+  <img src="./images/auth-security.png" alt="인증 보안 구현" width="85%">
+  <br>
+  <sub>회원가입·로그인 화면과 인증 보안 — bcrypt 비밀번호 해싱, 입력값 Sanitization(XSS 방지) 적용</sub>
+</p>
+
+* **DynamoDB 구조 설계:** 실시간 채팅의 속도와 유연성을 확보하기 위해 NoSQL을 채택함. 채널 아이디(`channel_id`)를 파티션 키로, 타임스탬프(`timestamp`)를 정렬 키로 구성하여 채널별 채팅 기록 분리 및 고속 조회를 실현함.
+
+<p align="center">
+  <img src="./images/chat-dynamodb.png" alt="실시간 채팅 및 DynamoDB 구조" width="85%">
+  <br>
+  <sub>실시간 채팅 화면과 DynamoDB 저장 구조 — channel_id 파티션 키·timestamp 정렬 키로 채널별 기록을 고속 조회</sub>
+</p>
+
+* **S3 및 boto3 비공개 연동:** 파이썬 `boto3` 라이브러리를 사용하여 백엔드와 AWS S3 스토리지 간 연동을 구현함. S3 객체는 비공개(Private)로 저장하고, 백엔드 로직을 통해 접근 권한 검증이 완료된 사용자에게만 단기 만료 Pre-signed URL을 발급하여 파일을 다운로드하도록 구현함.
+
+<p align="center">
+  <img src="./images/file-s3.png" alt="파일 기능 및 S3 연동" width="85%">
+  <br>
+  <sub>파일 업로드·다운로드 화면과 S3 연동 — boto3로 Private ACL 저장, 직책·유효기간 기반 접근 제어 적용</sub>
+</p>
 
 ### 3-3. EKS 인프라 코드화 및 다층 보안 파이프라인 통합
 * **인프라 자산 코드화:** Terraform을 사용하여 VPC 분리, EKS 클러스터 구성, IAM 권한 할당 등 전체 클라우드 인프라를 코드화하여 구축 안정성을 확보함.
